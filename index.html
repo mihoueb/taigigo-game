@@ -1,0 +1,620 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>たいぎごゲーム 🌸</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --pink: #e060b8;
+    --pink-light: #fce4f8;
+    --pink-mid: #f0b8e8;
+    --purple: #8a2be2;
+    --purple-light: #f0e8ff;
+    --purple-mid: #c4a0f0;
+    --bg: #fff8fe;
+    --text: #3a1a4a;
+    --success: #2e9e60;
+    --success-bg: #d4f7e0;
+    --danger: #cc2222;
+    --danger-bg: #ffe0e0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    font-family: 'Zen Maru Gothic', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100dvh;
+    overflow-x: hidden;
+  }
+  ruby { ruby-align: center; }
+  rt { font-size: 0.55em; color: inherit; }
+
+  .screen { display: none; min-height: 100dvh; flex-direction: column; }
+  .screen.active { display: flex; }
+
+  /* TOP */
+  #screen-top {
+    align-items: center; justify-content: center;
+    gap: 28px; padding: 40px 24px; background: var(--bg);
+  }
+  .top-title { font-size: 30px; font-weight: 700; color: var(--purple); text-align: center; line-height: 1.6; }
+  .top-deco { font-size: 60px; animation: bounce 2s ease-in-out infinite; }
+  @keyframes bounce { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-10px)} }
+  .btn-primary {
+    display: block; width: 100%; max-width: 280px;
+    padding: 16px 0; border-radius: 36px;
+    font-family: 'Zen Maru Gothic', sans-serif;
+    font-size: 20px; font-weight: 700;
+    border: none; cursor: pointer;
+    transition: transform 0.12s, opacity 0.12s;
+  }
+  .btn-primary:active { transform: scale(0.95); opacity: 0.85; }
+  .btn-start { background: var(--pink); color: #fff; }
+  .btn-parent { background: var(--purple-light); color: var(--purple); border: 2px solid var(--purple-mid); font-size: 16px; }
+  .top-subtitle { font-size: 13px; color: #a070b8; text-align: center; line-height: 1.7; }
+
+  /* GAME */
+  #screen-game { display: none; flex-direction: column; height: 100dvh; overflow: hidden; }
+  #screen-game.active { display: flex; }
+  #game-header {
+    background: #fce4f8; border-bottom: 2px solid var(--pink-mid);
+    padding: 8px 14px; display: flex; justify-content: space-between; align-items: center;
+    flex-shrink: 0;
+  }
+  #lives { font-size: 20px; letter-spacing: 2px; }
+  #score { font-size: 16px; font-weight: 700; color: var(--pink); }
+  #combo { font-size: 12px; color: #e05ab0; font-weight: 700; min-width: 60px; text-align: center; }
+  #level-badge {
+    font-size: 12px; font-weight: 700; color: var(--purple);
+    background: var(--purple-light); border: 1.5px solid var(--purple-mid);
+    padding: 3px 10px; border-radius: 20px;
+  }
+  #question-area {
+    background: #fff8fe; padding: 10px 20px 6px;
+    text-align: center; flex-shrink: 0;
+    border-bottom: 1px solid var(--pink-mid);
+  }
+  #question-label { font-size: 12px; color: var(--pink); font-weight: 700; margin-bottom: 3px; }
+  #question-word {
+    font-size: 26px; font-weight: 700; color: var(--purple);
+    background: #fce4f8; border: 2px dashed var(--pink-mid);
+    display: inline-block; padding: 4px 28px; border-radius: 14px;
+    letter-spacing: 2px; line-height: 2;
+  }
+  #progress { height: 5px; background: #fce4f8; flex-shrink: 0; }
+  #progress-bar { height: 100%; background: linear-gradient(90deg, var(--pink), var(--purple)); width: 0%; transition: width 0.3s; }
+  #arena { flex: 1; position: relative; overflow: hidden; background: #fff0fd; }
+
+  .falling-word {
+    position: absolute;
+    font-family: 'Zen Maru Gothic', sans-serif;
+    font-size: 14px; font-weight: 700;
+    padding: 8px 14px 6px; border-radius: 24px;
+    cursor: pointer; white-space: nowrap;
+    border: 2px solid; opacity: 0;
+    line-height: 1.8;
+    transition: transform 0.08s;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+  .falling-word:active { transform: scale(0.88) !important; }
+  .fw-c0 { background: #fde8f5; border-color: #e87ec8; color: #6a1050; }
+  .fw-c1 { background: #e8f0ff; border-color: #7eaaf0; color: #1a3a7a; }
+  .fw-c2 { background: #edfce0; border-color: #7ad870; color: #1a5a10; }
+  .fw-c3 { background: #fff3e0; border-color: #f0b840; color: #6a3a00; }
+  .fw-c4 { background: #f0e8ff; border-color: #a870f0; color: #3a0a7a; }
+  .fw-correct { background: #d4f7e0 !important; border-color: #3cb870 !important; color: #0a5025 !important; transform: scale(1.18) !important; }
+  .fw-wrong   { background: #ffe0e0 !important; border-color: #e85050 !important; color: #6a0a0a !important; transform: scale(0.85) !important; }
+
+  .flash-msg {
+    position: absolute; left: 50%; transform: translateX(-50%);
+    font-family: 'Zen Maru Gothic', sans-serif;
+    font-size: 18px; font-weight: 700;
+    padding: 6px 18px; border-radius: 20px; border: 2px solid;
+    white-space: nowrap; pointer-events: none;
+    animation: floatUp 0.9s ease-out forwards; z-index: 20;
+  }
+  .flash-good { background: #fff; color: var(--success); border-color: var(--success); }
+  .flash-bad  { background: #fff; color: var(--danger);  border-color: var(--danger); }
+  @keyframes floatUp { 0%{opacity:1;top:45%} 100%{opacity:0;top:15%} }
+
+  /* RESULT */
+  #screen-result { align-items: stretch; padding: 0; background: var(--bg); }
+  .result-header {
+    background: #fce4f8; border-bottom: 2px solid var(--pink-mid);
+    padding: 20px 20px 16px; text-align: center;
+  }
+  .result-header h2 { font-size: 24px; font-weight: 700; color: var(--purple); }
+  .result-score-big { font-size: 46px; font-weight: 700; color: var(--pink); margin: 4px 0; }
+  .result-stats { font-size: 13px; color: #a070b8; }
+  .result-body { flex: 1; overflow-y: auto; padding: 16px; }
+  .result-section-title {
+    font-size: 14px; font-weight: 700; color: var(--purple);
+    margin: 12px 0 8px; padding-left: 8px;
+    border-left: 4px solid var(--pink);
+  }
+  .miss-card {
+    background: #fff; border: 1.5px solid var(--pink-mid);
+    border-radius: 14px; padding: 12px 14px; margin-bottom: 10px;
+  }
+  .miss-pair {
+    font-size: 17px; font-weight: 700; color: var(--purple);
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    margin-bottom: 6px; line-height: 2;
+  }
+  .miss-pair .word-q { background: #fce4f8; padding: 2px 12px; border-radius: 10px; }
+  .miss-pair .arrow  { color: var(--pink); font-size: 20px; }
+  .miss-pair .word-a { background: #edfce0; padding: 2px 12px; border-radius: 10px; color: var(--success); }
+  .miss-meaning { font-size: 13px; color: #6a4a7a; line-height: 1.8; }
+  .no-miss { text-align: center; padding: 32px 0; font-size: 20px; color: var(--success); font-weight: 700; }
+  .result-footer {
+    padding: 16px; display: flex; flex-direction: column; gap: 10px;
+    border-top: 1px solid var(--pink-mid); background: var(--bg); flex-shrink: 0;
+  }
+
+  /* PARENT */
+  #screen-parent { align-items: stretch; background: var(--bg); }
+  .parent-header {
+    background: var(--purple-light); border-bottom: 2px solid var(--purple-mid);
+    padding: 20px 20px 14px; text-align: center;
+  }
+  .parent-header h2 { font-size: 20px; font-weight: 700; color: var(--purple); }
+  .parent-header p  { font-size: 13px; color: #7a5ab0; margin-top: 4px; line-height: 1.6; }
+  .parent-body { flex: 1; overflow-y: auto; padding: 16px; }
+  .session-card {
+    background: #fff; border: 1.5px solid var(--purple-mid);
+    border-radius: 14px; padding: 12px 14px; margin-bottom: 12px;
+  }
+  .session-meta {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 8px; flex-wrap: wrap; gap: 4px;
+  }
+  .session-date  { font-size: 12px; color: #9070b0; }
+  .session-score { font-size: 14px; font-weight: 700; color: var(--pink); }
+  .session-misses { margin-top: 4px; line-height: 2; }
+  .miss-tag {
+    display: inline-block;
+    background: #fde8f5; border: 1px solid var(--pink-mid);
+    border-radius: 10px; padding: 2px 10px;
+    font-size: 13px; font-weight: 700; color: #8a1060; margin: 2px;
+    line-height: 2;
+  }
+  .no-sessions { text-align: center; padding: 40px 0; font-size: 16px; color: #a080c0; }
+  .clear-btn {
+    font-family: 'Zen Maru Gothic', sans-serif;
+    font-size: 13px; color: #cc4444;
+    background: none; border: 1px solid #cc4444;
+    border-radius: 8px; padding: 4px 12px; cursor: pointer;
+  }
+  .parent-footer {
+    padding: 16px; border-top: 1px solid var(--purple-mid);
+    background: var(--bg); flex-shrink: 0;
+  }
+  .btn-back {
+    display: block; width: 100%; padding: 14px 0; border-radius: 30px;
+    font-family: 'Zen Maru Gothic', sans-serif;
+    font-size: 16px; font-weight: 700;
+    background: var(--purple-light); color: var(--purple);
+    border: 2px solid var(--purple-mid); cursor: pointer;
+    transition: transform 0.1s;
+  }
+  .btn-back:active { transform: scale(0.97); }
+</style>
+</head>
+<body>
+
+<!-- TOP -->
+<div id="screen-top" class="screen active">
+  <div class="top-deco">🌸</div>
+  <div class="top-title">
+    <ruby>対義語<rt>たいぎご</rt></ruby>ゲーム
+  </div>
+  <p class="top-subtitle">
+    おちてくる<ruby>言葉<rt>ことば</rt></ruby>から<ruby>対義語<rt>たいぎご</rt></ruby>をさがそう！
+  </p>
+  <button class="btn-primary btn-start" onclick="showGame()">🎀 ゲームスタート！</button>
+  <button class="btn-primary btn-parent" onclick="showParent()">
+    👩 おうちの<ruby>方<rt>かた</rt></ruby>へ（きろく）
+  </button>
+</div>
+
+<!-- GAME -->
+<div id="screen-game" class="screen">
+  <div id="game-header">
+    <span id="lives">💗💗💗</span>
+    <span id="combo"></span>
+    <span id="score">0てん</span>
+    <span id="level-badge">Lv.1</span>
+  </div>
+  <div id="question-area">
+    <div id="question-label">✨ <ruby>対義語<rt>たいぎご</rt></ruby>はどれ？ ✨</div>
+    <div id="question-word">——</div>
+  </div>
+  <div id="progress"><div id="progress-bar"></div></div>
+  <div id="arena"></div>
+</div>
+
+<!-- RESULT -->
+<div id="screen-result" class="screen">
+  <div class="result-header">
+    <div style="font-size:44px;margin-bottom:4px">🎯</div>
+    <h2>おわり！</h2>
+    <div class="result-score-big" id="result-score-big">0てん</div>
+    <div class="result-stats" id="result-stats"></div>
+  </div>
+  <div class="result-body" id="result-body"></div>
+  <div class="result-footer">
+    <button class="btn-primary btn-start" style="max-width:100%" onclick="showGame()">🎀 もう一回！</button>
+    <button class="btn-primary btn-parent" style="max-width:100%;font-size:15px" onclick="showTop()">
+      🏠 トップへもどる
+    </button>
+  </div>
+</div>
+
+<!-- PARENT -->
+<div id="screen-parent" class="screen">
+  <div class="parent-header">
+    <h2>👩 おうちの<ruby>方<rt>かた</rt></ruby>むけ きろく</h2>
+    <p>ゲームの<ruby>記録<rt>きろく</rt></ruby>をここで<ruby>確認<rt>かくにん</rt></ruby>できます</p>
+  </div>
+  <div class="parent-body" id="parent-body"></div>
+  <div class="parent-footer">
+    <button class="btn-back" onclick="showTop()">← トップへもどる</button>
+  </div>
+</div>
+
+<script>
+/* ===== データ ===== */
+const PAIRS = [
+  { q:'<ruby>赤字<rt>あかじ</rt></ruby>',   a:'<ruby>黒字<rt>くろじ</rt></ruby>',   qr:'赤字', ar:'黒字',
+    m:'<ruby>赤字<rt>あかじ</rt></ruby>は<ruby>支出<rt>ししゅつ</rt></ruby>が<ruby>収入<rt>しゅうにゅう</rt></ruby>より<ruby>多<rt>おお</rt></ruby>いこと、<ruby>黒字<rt>くろじ</rt></ruby>は<ruby>収入<rt>しゅうにゅう</rt></ruby>が<ruby>支出<rt>ししゅつ</rt></ruby>より<ruby>多<rt>おお</rt></ruby>いこと。' },
+  { q:'<ruby>長所<rt>ちょうしょ</rt></ruby>', a:'<ruby>短所<rt>たんしょ</rt></ruby>', qr:'長所', ar:'短所',
+    m:'<ruby>長所<rt>ちょうしょ</rt></ruby>はすぐれているところ、<ruby>短所<rt>たんしょ</rt></ruby>は<ruby>劣<rt>おと</rt></ruby>っているところ。' },
+  { q:'<ruby>受信<rt>じゅしん</rt></ruby>',   a:'<ruby>送信<rt>そうしん</rt></ruby>',  qr:'受信', ar:'送信',
+    m:'<ruby>受信<rt>じゅしん</rt></ruby>は<ruby>電話<rt>でんわ</rt></ruby>やたよりを<ruby>受<rt>う</rt></ruby>け<ruby>取<rt>と</rt></ruby>ること、<ruby>送信<rt>そうしん</rt></ruby>は<ruby>電話<rt>でんわ</rt></ruby>やたよりを<ruby>送<rt>おく</rt></ruby>り<ruby>出<rt>だ</rt></ruby>すこと。' },
+  { q:'<ruby>着信<rt>ちゃくしん</rt></ruby>',  a:'<ruby>発信<rt>はっしん</rt></ruby>',  qr:'着信', ar:'発信',
+    m:'<ruby>着信<rt>ちゃくしん</rt></ruby>はかかってきた<ruby>電話<rt>でんわ</rt></ruby>、<ruby>発信<rt>はっしん</rt></ruby>はかけた<ruby>電話<rt>でんわ</rt></ruby>。' },
+  { q:'<ruby>直接<rt>ちょくせつ</rt></ruby>',  a:'<ruby>間接<rt>かんせつ</rt></ruby>',  qr:'直接', ar:'間接',
+    m:'<ruby>直接<rt>ちょくせつ</rt></ruby>は<ruby>間<rt>あいだ</rt></ruby>に<ruby>何<rt>なに</rt></ruby>もはさまないでじかに<ruby>接<rt>せっ</rt></ruby>すること、<ruby>間接<rt>かんせつ</rt></ruby>は<ruby>間<rt>あいだ</rt></ruby>に<ruby>他<rt>ほか</rt></ruby>の<ruby>物<rt>もの</rt></ruby>を<ruby>置<rt>お</rt></ruby>いて<ruby>事<rt>こと</rt></ruby>を<ruby>行<rt>おこな</rt></ruby>うこと。' },
+  { q:'<ruby>有利<rt>ゆうり</rt></ruby>',      a:'<ruby>不利<rt>ふり</rt></ruby>',      qr:'有利', ar:'不利',
+    m:'<ruby>有利<rt>ゆうり</rt></ruby>は<ruby>状況<rt>じょうきょう</rt></ruby>や<ruby>条件<rt>じょうけん</rt></ruby>の<ruby>都合<rt>つごう</rt></ruby>がよいこと、<ruby>不利<rt>ふり</rt></ruby>は<ruby>状況<rt>じょうきょう</rt></ruby>や<ruby>条件<rt>じょうけん</rt></ruby>が<ruby>相手<rt>あいて</rt></ruby>より<ruby>劣<rt>おと</rt></ruby>っていること。' },
+  { q:'<ruby>予習<rt>よしゅう</rt></ruby>',    a:'<ruby>復習<rt>ふくしゅう</rt></ruby>', qr:'予習', ar:'復習',
+    m:'<ruby>予習<rt>よしゅう</rt></ruby>は<ruby>前<rt>まえ</rt></ruby>もって<ruby>学習<rt>がくしゅう</rt></ruby>すること、<ruby>復習<rt>ふくしゅう</rt></ruby>は<ruby>繰<rt>く</rt></ruby>り<ruby>返<rt>かえ</rt></ruby>し<ruby>学習<rt>がくしゅう</rt></ruby>すること。' },
+  { q:'<ruby>能動<rt>のうどう</rt></ruby>',    a:'<ruby>受動<rt>じゅどう</rt></ruby>',  qr:'能動', ar:'受動',
+    m:'<ruby>能動<rt>のうどう</rt></ruby>は<ruby>自分<rt>じぶん</rt></ruby>から<ruby>働<rt>はたら</rt></ruby>きかけること、<ruby>受動<rt>じゅどう</rt></ruby>は<ruby>他<rt>ほか</rt></ruby>の<ruby>働<rt>はたら</rt></ruby>きかけを<ruby>受<rt>う</rt></ruby>けること。' },
+  { q:'<ruby>積極<rt>せっきょく</rt></ruby>',  a:'<ruby>消極<rt>しょうきょく</rt></ruby>', qr:'積極', ar:'消極',
+    m:'<ruby>積極<rt>せっきょく</rt></ruby>は<ruby>自分<rt>じぶん</rt></ruby>から<ruby>進<rt>すす</rt></ruby>んで<ruby>行動<rt>こうどう</rt></ruby>すること、<ruby>消極<rt>しょうきょく</rt></ruby>は<ruby>自分<rt>じぶん</rt></ruby>からは<ruby>進<rt>すす</rt></ruby>んで<ruby>行動<rt>こうどう</rt></ruby>しないこと。' },
+  { q:'<ruby>安全<rt>あんぜん</rt></ruby>',    a:'<ruby>危険<rt>きけん</rt></ruby>',    qr:'安全', ar:'危険',
+    m:'<ruby>安全<rt>あんぜん</rt></ruby>は<ruby>危険<rt>きけん</rt></ruby>がなく<ruby>安心<rt>あんしん</rt></ruby>なさま、<ruby>危険<rt>きけん</rt></ruby>はあぶないこと。' },
+  { q:'<ruby>理想<rt>りそう</rt></ruby>',      a:'<ruby>現実<rt>げんじつ</rt></ruby>',  qr:'理想', ar:'現実',
+    m:'<ruby>理想<rt>りそう</rt></ruby>はもっとも<ruby>望<rt>のぞ</rt></ruby>ましい<ruby>状態<rt>じょうたい</rt></ruby>、<ruby>現実<rt>げんじつ</rt></ruby>はいま<ruby>事実<rt>じじつ</rt></ruby>として<ruby>存在<rt>そんざい</rt></ruby>している<ruby>状態<rt>じょうたい</rt></ruby>。' },
+  { q:'<ruby>成功<rt>せいこう</rt></ruby>',    a:'<ruby>失敗<rt>しっぱい</rt></ruby>',  qr:'成功', ar:'失敗',
+    m:'<ruby>成功<rt>せいこう</rt></ruby>はうまくいくこと、<ruby>失敗<rt>しっぱい</rt></ruby>はやりそこなうこと。' },
+  { q:'<ruby>原因<rt>げんいん</rt></ruby>',    a:'<ruby>結果<rt>けっか</rt></ruby>',    qr:'原因', ar:'結果',
+    m:'<ruby>原因<rt>げんいん</rt></ruby>はものごとがそうなった<ruby>根拠<rt>こんきょ</rt></ruby>、<ruby>結果<rt>けっか</rt></ruby>はある<ruby>事柄<rt>ことがら</rt></ruby>から<ruby>生<rt>しょう</rt></ruby>じた<ruby>最終<rt>さいしゅう</rt></ruby>の<ruby>状態<rt>じょうたい</rt></ruby>。' },
+  { q:'<ruby>生産<rt>せいさん</rt></ruby>',    a:'<ruby>消費<rt>しょうひ</rt></ruby>',  qr:'生産', ar:'消費',
+    m:'<ruby>生産<rt>せいさん</rt></ruby>はつくりだすこと、<ruby>消費<rt>しょうひ</rt></ruby>は<ruby>使<rt>つか</rt></ruby>ってなくすこと。' },
+  { q:'<ruby>許可<rt>きょか</rt></ruby>',      a:'<ruby>禁止<rt>きんし</rt></ruby>',    qr:'許可', ar:'禁止',
+    m:'<ruby>許可<rt>きょか</rt></ruby>はねがいを<ruby>許<rt>ゆる</rt></ruby>すこと、<ruby>禁止<rt>きんし</rt></ruby>はしてはいけないと<ruby>命<rt>めい</rt></ruby>ずること。' },
+  { q:'<ruby>自然<rt>しぜん</rt></ruby>',      a:'<ruby>人工<rt>じんこう</rt></ruby>',  qr:'自然', ar:'人工',
+    m:'<ruby>自然<rt>しぜん</rt></ruby>は<ruby>人<rt>ひと</rt></ruby>が<ruby>手<rt>て</rt></ruby>を<ruby>加<rt>くわ</rt></ruby>えないありのままのもの、<ruby>人工<rt>じんこう</rt></ruby>は<ruby>人<rt>ひと</rt></ruby>の<ruby>手<rt>て</rt></ruby>が<ruby>加<rt>くわ</rt></ruby>わったものごと。' },
+  { q:'<ruby>全体<rt>ぜんたい</rt></ruby>',    a:'<ruby>部分<rt>ぶぶん</rt></ruby>',    qr:'全体', ar:'部分',
+    m:'<ruby>全体<rt>ぜんたい</rt></ruby>はすべての<ruby>部分<rt>ぶぶん</rt></ruby>、<ruby>部分<rt>ぶぶん</rt></ruby>は<ruby>全体<rt>ぜんたい</rt></ruby>をいくつかに<ruby>分<rt>わ</rt></ruby>けたもの。' },
+  { q:'<ruby>遠<rt>とお</rt></ruby>',          a:'<ruby>近<rt>ちか</rt></ruby>',        qr:'遠', ar:'近',
+    m:'<ruby>遠<rt>とお</rt></ruby>いは<ruby>場所<rt>ばしょ</rt></ruby>がはなれていること、<ruby>近<rt>ちか</rt></ruby>いは<ruby>場所<rt>ばしょ</rt></ruby>がちかいこと。' },
+  { q:'<ruby>大<rt>だい</rt></ruby>',          a:'<ruby>小<rt>しょう</rt></ruby>',      qr:'大', ar:'小',
+    m:'<ruby>大<rt>おお</rt></ruby>きいことと<ruby>小<rt>ちい</rt></ruby>さいこと。' },
+  { q:'<ruby>明<rt>めい</rt></ruby>',          a:'<ruby>暗<rt>あん</rt></ruby>',        qr:'明', ar:'暗',
+    m:'<ruby>明<rt>あか</rt></ruby>るいことと<ruby>暗<rt>くら</rt></ruby>いこと。' },
+  { q:'<ruby>買<rt>か</rt></ruby>い',          a:'<ruby>売<rt>う</rt></ruby>り',        qr:'買い', ar:'売り',
+    m:'<ruby>買<rt>か</rt></ruby>いはお<ruby>金<rt>かね</rt></ruby>をはらって<ruby>手<rt>て</rt></ruby>にいれること、<ruby>売<rt>う</rt></ruby>りは<ruby>品物<rt>しなもの</rt></ruby>をお<ruby>金<rt>かね</rt></ruby>とこうかんすること。' },
+  { q:'<ruby>登山<rt>とざん</rt></ruby>',      a:'<ruby>下山<rt>げざん</rt></ruby>',    qr:'登山', ar:'下山',
+    m:'<ruby>登山<rt>とざん</rt></ruby>は<ruby>山<rt>やま</rt></ruby>にのぼること、<ruby>下山<rt>げざん</rt></ruby>は<ruby>山<rt>やま</rt></ruby>からおりること。' },
+  { q:'<ruby>最高<rt>さいこう</rt></ruby>',    a:'<ruby>最低<rt>さいてい</rt></ruby>',  qr:'最高', ar:'最低',
+    m:'<ruby>最高<rt>さいこう</rt></ruby>は一番<ruby>上<rt>うえ</rt></ruby>であること、<ruby>最低<rt>さいてい</rt></ruby>は一番<ruby>下<rt>した</rt></ruby>であること。' },
+  { q:'<ruby>熱湯<rt>ねっとう</rt></ruby>',    a:'<ruby>冷水<rt>れいすい</rt></ruby>',  qr:'熱湯', ar:'冷水',
+    m:'<ruby>熱湯<rt>ねっとう</rt></ruby>はとてもあついお<ruby>湯<rt>ゆ</rt></ruby>、<ruby>冷水<rt>れいすい</rt></ruby>はとてもつめたい<ruby>水<rt>みず</rt></ruby>。' },
+  { q:'<ruby>増加<rt>ぞうか</rt></ruby>',      a:'<ruby>減少<rt>げんしょう</rt></ruby>', qr:'増加', ar:'減少',
+    m:'<ruby>増加<rt>ぞうか</rt></ruby>は<ruby>数<rt>かず</rt></ruby>や<ruby>量<rt>りょう</rt></ruby>が<ruby>増<rt>ふ</rt></ruby>えること、<ruby>減少<rt>げんしょう</rt></ruby>は<ruby>数<rt>かず</rt></ruby>や<ruby>量<rt>りょう</rt></ruby>が<ruby>減<rt>へ</rt></ruby>ること。' },
+  { q:'<ruby>満足<rt>まんぞく</rt></ruby>',    a:'<ruby>不満<rt>ふまん</rt></ruby>',    qr:'満足', ar:'不満',
+    m:'<ruby>満足<rt>まんぞく</rt></ruby>はこころがいっぱいになること、<ruby>不満<rt>ふまん</rt></ruby>はこころがいっぱいにならないこと。' },
+  { q:'<ruby>有名<rt>ゆうめい</rt></ruby>',    a:'<ruby>無名<rt>むめい</rt></ruby>',    qr:'有名', ar:'無名',
+    m:'<ruby>有名<rt>ゆうめい</rt></ruby>は<ruby>世間<rt>せけん</rt></ruby>に<ruby>名<rt>な</rt></ruby>がしられていること、<ruby>無名<rt>むめい</rt></ruby>は<ruby>名<rt>な</rt></ruby>がしられていないこと。' },
+  { q:'<ruby>当番<rt>とうばん</rt></ruby>',    a:'<ruby>非番<rt>ひばん</rt></ruby>',    qr:'当番', ar:'非番',
+    m:'<ruby>当番<rt>とうばん</rt></ruby>はしごとをする<ruby>順番<rt>じゅんばん</rt></ruby>の<ruby>日<rt>ひ</rt></ruby>、<ruby>非番<rt>ひばん</rt></ruby>はしごとが<ruby>休<rt>やす</rt></ruby>みの<ruby>日<rt>ひ</rt></ruby>。' },
+  { q:'<ruby>決定<rt>けってい</rt></ruby>',    a:'<ruby>未定<rt>みてい</rt></ruby>',    qr:'決定', ar:'未定',
+    m:'<ruby>決定<rt>けってい</rt></ruby>は<ruby>決<rt>き</rt></ruby>まること、<ruby>未定<rt>みてい</rt></ruby>はまだ<ruby>決<rt>き</rt></ruby>まっていないこと。' },
+  { q:'<ruby>行<rt>い</rt></ruby>く',          a:'<ruby>来<rt>く</rt></ruby>る',        qr:'行く', ar:'来る',
+    m:'<ruby>行<rt>い</rt></ruby>くはここからはなれる<ruby>方向<rt>ほうこう</rt></ruby>へ<ruby>動<rt>うご</rt></ruby>くこと、<ruby>来<rt>く</rt></ruby>るはここへちかづく<ruby>方向<rt>ほうこう</rt></ruby>へ<ruby>動<rt>うご</rt></ruby>くこと。' },
+  { q:'<ruby>楽<rt>たの</rt></ruby>しい',      a:'<ruby>苦<rt>くる</rt></ruby>しい',    qr:'楽しい', ar:'苦しい',
+    m:'<ruby>楽<rt>たの</rt></ruby>しいはうれしいきもち、<ruby>苦<rt>くる</rt></ruby>しいはつらいきもち。' },
+  { q:'<ruby>高<rt>たか</rt></ruby>い（<ruby>位置<rt>いち</rt></ruby>）', a:'<ruby>低<rt>ひく</rt></ruby>い', qr:'高い（位置）', ar:'低い',
+    m:'<ruby>高<rt>たか</rt></ruby>いは<ruby>上<rt>うえ</rt></ruby>にあること、<ruby>低<rt>ひく</rt></ruby>いは<ruby>下<rt>した</rt></ruby>にあること。' },
+  { q:'<ruby>高<rt>たか</rt></ruby>い（<ruby>値段<rt>ねだん</rt></ruby>）', a:'<ruby>安<rt>やす</rt></ruby>い', qr:'高い（値段）', ar:'安い',
+    m:'<ruby>高<rt>たか</rt></ruby>いは<ruby>値段<rt>ねだん</rt></ruby>がたくさんいること、<ruby>安<rt>やす</rt></ruby>いは<ruby>値段<rt>ねだん</rt></ruby>がすこしでいいこと。' },
+];
+
+const ALL_WORDS_HTML = [...new Set(PAIRS.flatMap(p => [p.q, p.a]))];
+const ALL_WORDS_RAW  = [...new Set(PAIRS.flatMap(p => [p.qr, p.ar]))];
+const COLORS = ['fw-c0','fw-c1','fw-c2','fw-c3','fw-c4'];
+const STORAGE_KEY = 'taigigo_sessions_v2';
+
+function shuffle(a) { return [...a].sort(() => Math.random() - 0.5); }
+function getRand(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+function getDistractors(ansHtml, n) {
+  return shuffle(ALL_WORDS_HTML.filter(w => w !== ansHtml)).slice(0, n);
+}
+
+/* ===== 画面切り替え ===== */
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+function showTop()    { showScreen('screen-top'); }
+function showGame()   { showScreen('screen-game'); startGame(); }
+function showParent() { renderParent(); showScreen('screen-parent'); }
+function showResult() { renderResult(); showScreen('screen-result'); }
+
+/* ===== ゲーム変数 ===== */
+let questions=[], qi=0, score=0, lives=3, combo=0;
+let missedPairs=[];
+let fallingWords=[], animFrames={}, wordId=0;
+let currentQ=null, answered=false;
+
+function buildQuestions() {
+  return shuffle(PAIRS).slice(0, 20).map(p => {
+    const flip = Math.random() < 0.5;
+    return {
+      qHtml: flip ? p.a : p.q,
+      aHtml: flip ? p.q : p.a,
+      qr:    flip ? p.ar : p.qr,
+      ar:    flip ? p.qr : p.ar,
+      orig: p
+    };
+  });
+}
+
+function startGame() {
+  questions = buildQuestions();
+  qi=0; score=0; lives=3; combo=0; missedPairs=[];
+  updateHUD();
+  nextQuestion();
+}
+
+function nextQuestion() {
+  if (qi >= questions.length) { endGame(); return; }
+  currentQ = questions[qi++];
+  answered = false;
+  document.getElementById('question-word').innerHTML = currentQ.qHtml;
+  document.getElementById('progress-bar').style.width = Math.round(qi / 20 * 100) + '%';
+  clearArena();
+  spawnWords();
+}
+
+function clearArena() {
+  Object.values(animFrames).forEach(id => cancelAnimationFrame(id));
+  animFrames = {};
+  document.querySelectorAll('#arena .falling-word').forEach(el => el.remove());
+  fallingWords = [];
+}
+
+function spawnWords() {
+  const arena = document.getElementById('arena');
+  const W = arena.offsetWidth || 360;
+  const H = arena.offsetHeight || 400;
+  const level = Math.min(Math.floor((qi - 1) / 5), 4);
+  const numDecoys = 6 + level;
+  const choices = shuffle([currentQ.aHtml, ...getDistractors(currentQ.aHtml, numDecoys)]);
+  const baseSpd = 2.0 + level * 0.25;
+  const cols = Math.min(choices.length, 5);
+  const slotW = Math.floor(W / cols);
+
+  choices.forEach((wordHtml, i) => {
+    const id = wordId++;
+    const el = document.createElement('div');
+    el.className = 'falling-word ' + getRand(COLORS);
+    el.innerHTML = wordHtml;
+    const col = i % cols;
+    const delay = i * 80 + Math.random() * 60;
+    const spd = baseSpd + (Math.random() * 0.3 - 0.15);
+    let y = -60 - delay * (spd + 0.1);
+    const xOff = Math.floor(Math.random() * Math.max(slotW - 90, 4)) + 4;
+    el.style.left = (slotW * col + xOff) + 'px';
+    el.style.top = y + 'px';
+    arena.appendChild(el);
+
+    const isAns = wordHtml === currentQ.aHtml;
+    el.addEventListener('click', () => onTap(isAns, el, id));
+    el.addEventListener('touchend', e => { e.preventDefault(); onTap(isAns, el, id); }, { passive: false });
+
+    const obj = { id, el, y, spd, active: true, isAnswer: isAns };
+    fallingWords.push(obj);
+
+    function fall() {
+      if (!obj.active) return;
+      obj.y += obj.spd;
+      if (obj.y > -40) el.style.opacity = '1';
+      el.style.top = obj.y + 'px';
+      if (obj.y > H + 10) {
+        if (obj.isAnswer && !answered) { obj.active = false; missAnswer(); return; }
+        else { obj.y = -100 - Math.random() * 80; el.style.top = obj.y + 'px'; }
+      }
+      animFrames[id] = requestAnimationFrame(fall);
+    }
+    animFrames[id] = requestAnimationFrame(fall);
+  });
+}
+
+function onTap(isAns, el, id) {
+  if (answered) return;
+  if (isAns) {
+    answered = true;
+    el.classList.add('fw-correct');
+    combo++;
+    const bonus = combo >= 3 ? combo : 1;
+    score += 10 * bonus;
+    showFlash(combo >= 3 ? `🔥 ${combo}れんぞく！+${10 * bonus}てん` : '⭐ せいかい！+10てん', true);
+    updateHUD();
+    setTimeout(() => nextQuestion(), 620);
+  } else {
+    el.classList.add('fw-wrong');
+    combo = 0; lives--;
+    updateHUD();
+    showFlash('💦 ちがう！', false);
+    trackMiss();
+    setTimeout(() => el.classList.remove('fw-wrong'), 400);
+    if (lives <= 0) { setTimeout(endGame, 450); }
+  }
+}
+
+function missAnswer() {
+  if (answered) return;
+  answered = true;
+  combo = 0; lives--;
+  updateHUD();
+  showFlash('💦 にげた！', false);
+  trackMiss();
+  if (lives <= 0) { setTimeout(endGame, 450); return; }
+  setTimeout(() => nextQuestion(), 560);
+}
+
+function trackMiss() {
+  const key = currentQ.orig.qr + '↔' + currentQ.orig.ar;
+  if (!missedPairs.find(p => p.key === key)) {
+    missedPairs.push({ key, ...currentQ.orig });
+  }
+}
+
+function showFlash(text, good) {
+  const arena = document.getElementById('arena');
+  const f = document.createElement('div');
+  f.className = 'flash-msg ' + (good ? 'flash-good' : 'flash-bad');
+  f.textContent = text;
+  arena.appendChild(f);
+  setTimeout(() => f.remove(), 900);
+}
+
+function updateHUD() {
+  const h = Math.max(lives, 0), e = Math.max(3 - lives, 0);
+  document.getElementById('lives').textContent = '💗'.repeat(h) + '🖤'.repeat(e);
+  document.getElementById('score').textContent = score + 'てん';
+  document.getElementById('combo').textContent = combo >= 2 ? `🔥${combo}れんぞく！` : '';
+  document.getElementById('level-badge').textContent = qi + '/20もん';
+}
+
+function endGame() {
+  clearArena();
+  saveSession();
+  showResult();
+}
+
+/* ===== けっか画面 ===== */
+function renderResult() {
+  document.getElementById('result-score-big').textContent = score + 'てん';
+  document.getElementById('result-stats').innerHTML =
+    `20もんチャレンジ ／ まちがい ${missedPairs.length}もん`;
+  const body = document.getElementById('result-body');
+  if (missedPairs.length === 0) {
+    body.innerHTML = '<div class="no-miss">🎉 ぜんぶせいかい！すごい！</div>';
+  } else {
+    let html = '<div class="result-section-title">📝 できなかった<ruby>言葉<rt>ことば</rt></ruby></div>';
+    missedPairs.forEach(p => {
+      html += `<div class="miss-card">
+        <div class="miss-pair">
+          <span class="word-q">${p.q}</span>
+          <span class="arrow">⇄</span>
+          <span class="word-a">${p.a}</span>
+        </div>
+        <div class="miss-meaning">${p.m}</div>
+      </div>`;
+    });
+    body.innerHTML = html;
+  }
+}
+
+/* ===== ローカルストレージ ===== */
+function saveSession() {
+  const sessions = getSessions();
+  const now = new Date();
+  const dateStr = now.toLocaleDateString('ja-JP', { month:'long', day:'numeric', hour:'2-digit', minute:'2-digit' });
+  sessions.unshift({
+    date: dateStr,
+    score,
+    total: qi,
+    misses: missedPairs.map(p => ({ qr: p.qr, ar: p.ar, q: p.q, a: p.a, m: p.m }))
+  });
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions.slice(0, 30))); } catch(e) {}
+}
+
+function getSessions() {
+  try { const r = localStorage.getItem(STORAGE_KEY); return r ? JSON.parse(r) : []; }
+  catch(e) { return []; }
+}
+
+/* ===== おうち画面 ===== */
+function renderParent() {
+  const sessions = getSessions();
+  const body = document.getElementById('parent-body');
+  if (sessions.length === 0) {
+    body.innerHTML = '<div class="no-sessions">まだきろくがありません</div>';
+    return;
+  }
+  let aggMisses = {};
+  sessions.forEach(s => s.misses.forEach(p => {
+    const k = p.qr + '↔' + p.ar;
+    if (!aggMisses[k]) aggMisses[k] = { ...p, count: 0 };
+    aggMisses[k].count++;
+  }));
+  const sorted = Object.values(aggMisses).sort((a, b) => b.count - a.count);
+
+  let html = '';
+  if (sorted.length > 0) {
+    html += '<div class="result-section-title">📊 よくまちがえる<ruby>言葉<rt>ことば</rt></ruby>（<ruby>全<rt>ぜん</rt></ruby>きろく<ruby>合計<rt>ごうけい</rt></ruby>）</div>';
+    sorted.forEach(p => {
+      html += `<div class="miss-card">
+        <div class="miss-pair">
+          <span class="word-q">${p.q}</span>
+          <span class="arrow">⇄</span>
+          <span class="word-a">${p.a}</span>
+          <span style="font-size:12px;color:#a060c0;margin-left:auto">${p.count}<ruby>回<rt>かい</rt></ruby>まちがい</span>
+        </div>
+        <div class="miss-meaning">${p.m}</div>
+      </div>`;
+    });
+  }
+
+  html += '<div class="result-section-title" style="margin-top:20px">🗓 ゲームのきろく</div>';
+  sessions.forEach((s, i) => {
+    html += `<div class="session-card">
+      <div class="session-meta">
+        <span class="session-date">${s.date}</span>
+        <span class="session-score">${s.score}てん（${s.total}もん）</span>
+        <button class="clear-btn" onclick="deleteSession(${i})"><ruby>削除<rt>さくじょ</rt></ruby></button>
+      </div>
+      <div class="session-misses">`;
+    if (s.misses.length === 0) {
+      html += '<span style="font-size:13px;color:#2e9e60">✨ まちがいなし！</span>';
+    } else {
+      s.misses.forEach(p => {
+        html += `<span class="miss-tag">${p.q}⇄${p.a}</span>`;
+      });
+    }
+    html += '</div></div>';
+  });
+  body.innerHTML = html;
+}
+
+function deleteSession(index) {
+  const sessions = getSessions();
+  sessions.splice(index, 1);
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions)); } catch(e) {}
+  renderParent();
+}
+</script>
+</body>
+</html>
